@@ -1,0 +1,8 @@
+{
+  "name": "DRAGÃO AZUL - BLUE",
+  "description": "Ambiente inteligente multi-agente com workspace, preview ao vivo, Radar de redes, sincronização híbrida e deploy multi-plataforma.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
