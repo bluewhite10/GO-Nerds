@@ -76,7 +76,6 @@ export function CeuGameView() {
   const [soundOn, setSoundOn] = useState(true);
   const [doorStageIdx, setDoorStageIdx] = useState(0);
   const audioCtxRef = useRef<AudioContext | null>(null);
-  const advanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const stage = CEU_STAGES[stageIdx];
   const question = stage?.questions[phaseIdx];
@@ -96,7 +95,6 @@ export function CeuGameView() {
     }
     return () => {
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-      if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
     };
   }, []);
 
@@ -207,16 +205,15 @@ export function CeuGameView() {
     if (correct) {
       playTone([523, 659, 784]);
       setProgress((prev) => ({ ...prev, score: prev.score + POINTS_PER_QUESTION }));
-      advanceTimerRef.current = setTimeout(() => advanceAfterAnswer(true, lives), 1250);
     } else {
       playTone([196, 147], 'sawtooth');
-      const livesAfter = lives - 1;
-      setLives(livesAfter);
+      setLives(lives - 1);
     }
   };
 
-  const handleContinueAfterWrong = () => {
-    advanceAfterAnswer(false, lives);
+  const handleContinue = () => {
+    if (!question) return;
+    advanceAfterAnswer(selected === question.correctIndex, lives);
   };
 
   const handleDoorContinue = () => {
@@ -485,16 +482,20 @@ export function CeuGameView() {
                     <span className="text-xs font-normal text-indigo-200">({question.reference})</span>
                   </p>
                   <p className="mt-1.5 text-sm text-indigo-100">{question.explanation}</p>
-                  {selected !== question.correctIndex && (
-                    <button
-                      type="button"
-                      onClick={handleContinueAfterWrong}
-                      className="mt-4 inline-flex items-center gap-2 rounded-full bg-amber-400 px-5 py-2.5 text-sm font-bold text-amber-950 transition hover:bg-amber-300"
-                    >
-                      <ArrowUp className="h-4 w-4" />
-                      {lives <= 0 ? 'Recomeçar esta porta (3 corações novos)' : 'Continuar a subida'}
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={handleContinue}
+                    className="mt-4 inline-flex items-center gap-2 rounded-full bg-amber-400 px-5 py-2.5 text-sm font-bold text-amber-950 transition hover:bg-amber-300"
+                  >
+                    <ArrowUp className="h-4 w-4" />
+                    {selected === question.correctIndex
+                      ? phaseIdx >= stage.questions.length - 1
+                        ? 'Abrir esta porta'
+                        : 'Continuar a subida'
+                      : lives <= 0
+                        ? 'Recomeçar esta porta (3 corações novos)'
+                        : 'Continuar a subida'}
+                  </button>
                 </div>
               )}
             </section>
@@ -510,7 +511,7 @@ export function CeuGameView() {
                 <div className="ceu-door-panel-l absolute inset-y-0 left-0 w-1/2 rounded-tl-[10rem] border border-amber-200/60 bg-gradient-to-b from-[#3b2f5e] to-[#241a45]" />
                 <div className="ceu-door-panel-r absolute inset-y-0 right-0 w-1/2 rounded-tr-[10rem] border border-amber-200/60 bg-gradient-to-b from-[#3b2f5e] to-[#241a45]" />
                 <div className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center">
-                  <Sparkles className="ceau-glow-pulse h-10 w-10 text-amber-100" />
+                  <Sparkles className="ceu-glow-pulse h-10 w-10 text-amber-100" />
                 </div>
               </div>
               <h2 className="font-display mt-6 text-2xl font-bold sm:text-3xl">
@@ -559,7 +560,7 @@ export function CeuGameView() {
                 />
               ))}
               <div className="relative">
-                <Crown className="ceau-glow-pulse mx-auto h-28 w-28 text-amber-200 drop-shadow-[0_0_35px_rgba(251,191,36,0.95)] sm:h-36 sm:w-36" />
+                <Crown className="ceu-glow-pulse mx-auto h-28 w-28 text-amber-200 drop-shadow-[0_0_35px_rgba(251,191,36,0.95)] sm:h-36 sm:w-36" />
                 <p className="mt-4 text-xs font-bold uppercase tracking-[0.4em] text-amber-100">
                   Apocalipse 4–5 · Mateus 25:34
                 </p>
