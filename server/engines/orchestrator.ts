@@ -519,6 +519,49 @@ export interface ProcessResult {
   message?: string;
 }
 
+/** Executa uma tarefa específica por ID (usado pela API de agentes). */
+export async function runTaskById(taskId: string): Promise<ProcessResult> {
+  const acquired = await acquireRunLock();
+  if (!acquired) {
+    return { processed: false, message: 'Outra execução do DeepWorks está em andamento.' };
+  }
+
+  try {
+    const tasks = await listTasks();
+    const task = tasks.find((item) => item.id === taskId);
+    if (!task) return { processed: false, message: `Tarefa ${taskId} não encontrada.` };
+    if (task.status !== 'queued') {
+      return { processed: false, message: `Tarefa ${taskId} já está ${task.status}.` };
+    }
+
+    await updateTask(task.id, { status: 'running', error: null });
+    const runningTask = { ...task, status: 'running' as const };
+    const run = newRun(runningTask);
+    await updateTask(task.id, { runId: run.id });
+    await persist(run);
+    await appendLog(
+      `INÍCIO [agentes] ${task.title} (${run.id})`,
+    );
+    await executeTask(runningTask, run);
+    return {
+      processed: true,
+      taskId: task.id,
+      runId: run.id,
+      runStatus: run.status,
+      message: run.error ?? `Execução finalizada com status ${run.status}.`,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    await appendLog(`ERRO ao executar ${taskId}: ${message.slice(0, 400)}`);
+    await updateTask(taskId, { status: 'failed', error: message.slice(0, 2_000) }).catch(
+      () => undefined,
+    );
+    return { processed: false, message };
+  } finally {
+    await releaseRunLock();
+  }
+}
+
 export async function processNextTask(): Promise<ProcessResult> {
   const acquired = await acquireRunLock();
   if (!acquired) {

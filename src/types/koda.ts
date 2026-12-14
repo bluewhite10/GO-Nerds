@@ -132,6 +132,7 @@ export type KodaView =
   | 'workspace'
   | 'game'
   | 'engines'
+  | 'agents-api'
   | 'agents'
   | 'radar'
   | 'deploy'
