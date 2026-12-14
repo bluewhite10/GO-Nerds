@@ -130,6 +130,7 @@ export interface CodingSession {
 
 export type KodaView =
   | 'workspace'
+  | 'game'
   | 'agents'
   | 'radar'
   | 'deploy'

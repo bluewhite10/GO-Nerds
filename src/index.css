@@ -160,6 +160,74 @@
   font-variant-ligatures: var(--editor-ligatures);
 }
 
+/* ---- Jogo Ir para o Céu: raios, partículas, portas e brilhos ---- */
+@keyframes ceuRays {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.ceu-rays {
+  background: repeating-conic-gradient(from 0deg, rgba(253, 224, 71, 0.16) 0deg 6deg, transparent 6deg 15deg);
+  animation: ceuRays 50s linear infinite;
+}
+
+@keyframes ceuFloatUp {
+  0% { transform: translateY(0) scale(1); opacity: 0; }
+  12% { opacity: 0.95; }
+  85% { opacity: 0.7; }
+  100% { transform: translateY(-560px) scale(0.4); opacity: 0; }
+}
+.ceu-particle {
+  box-shadow: 0 0 10px 2px rgba(253, 224, 71, 0.8);
+  animation-name: ceuFloatUp;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes ceuGlowPulse {
+  0%, 100% { filter: drop-shadow(0 0 12px rgba(251, 191, 36, 0.75)); transform: scale(1); }
+  50% { filter: drop-shadow(0 0 30px rgba(251, 191, 36, 1)); transform: scale(1.06); }
+}
+.ceu-glow-pulse {
+  animation: ceuGlowPulse 2.6s ease-in-out infinite;
+}
+
+@keyframes ceuShake {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-9px); }
+  30% { transform: translateX(8px); }
+  45% { transform: translateX(-6px); }
+  60% { transform: translateX(5px); }
+  75% { transform: translateX(-3px); }
+}
+.ceu-shake {
+  animation: ceuShake 0.5s ease-in-out;
+}
+
+@keyframes ceuFadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.ceu-fade-up {
+  animation: ceuFadeUp 0.35s ease-out both;
+}
+
+@keyframes ceuOpenL {
+  from { transform: perspective(700px) rotateY(0deg); }
+  to { transform: perspective(700px) rotateY(-108deg); }
+}
+@keyframes ceuOpenR {
+  from { transform: perspective(700px) rotateY(0deg); }
+  to { transform: perspective(700px) rotateY(108deg); }
+}
+.ceu-door-panel-l {
+  transform-origin: left center;
+  animation: ceuOpenL 1.8s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+}
+.ceu-door-panel-r {
+  transform-origin: right center;
+  animation: ceuOpenR 1.8s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

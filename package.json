@@ -14,7 +14,7 @@
     "clean": "node -e \"for (const d of ['dist','dev-dist','server.js']) { require('fs').rmSync(d, { recursive: true, force: true }); }\"",
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/utils/*.test.ts"
+    "test": "tsx --test src/utils/*.test.ts src/data/*.test.ts"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
