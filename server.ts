@@ -6,6 +6,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import deepworksRouter from './server/engines/router';
+import { maybeAutoStartDaemon } from './server/engines/installer';
 
 dotenv.config({ path: ['.env.local', '.env'] });
 
@@ -690,6 +692,8 @@ async function startServer() {
     if (req.path === '/api/knowledge/pdf/extract') return next();
     return globalJsonParser(req, res, next);
   });
+
+  app.use('/api/deepworks', deepworksRouter);
 
   app.get('/api/providers/status', (req, res) => {
     const rawVars = typeof req.query.vars === 'string' ? req.query.vars : 'GEMINI_API_KEY';
@@ -2025,6 +2029,7 @@ Memória do Projeto:\n${memoryText}${pdfKnowledgeSection}${handoffSection}\n\nAr
 
   httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`DRAGÃO AZUL - BLUE server listening on http://0.0.0.0:${PORT}`);
+    void maybeAutoStartDaemon();
   });
 }
 

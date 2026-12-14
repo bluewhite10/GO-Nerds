@@ -14,7 +14,13 @@
     "clean": "node -e \"for (const d of ['dist','dev-dist','server.js']) { require('fs').rmSync(d, { recursive: true, force: true }); }\"",
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/utils/*.test.ts src/data/*.test.ts"
+    "test": "tsx --test src/utils/*.test.ts src/data/*.test.ts",
+    "deepworks": "tsx scripts/deepworks-daemon.ts",
+    "deepworks:once": "tsx scripts/deepworks-daemon.ts --once",
+    "deepworks:install": "tsx scripts/install-deepworks.ts",
+    "deepworks:uninstall": "tsx scripts/uninstall-deepworks.ts",
+    "deepworks:status": "tsx scripts/deepworks-status.ts",
+    "deepworks:check": "tsx scripts/deepworks-selfcheck.ts"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

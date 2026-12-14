@@ -6,6 +6,7 @@ import { BluewhitePortal3D } from './components/BluewhitePortal3D';
 import { KodaTopBar } from './components/KodaTopBar';
 import { KodaWorkspace } from './components/KodaWorkspace';
 import { CeuGameView } from './components/CeuGameView';
+import { EnginesView } from './components/EnginesView';
 import { AgentsCatalogView } from './components/AgentsCatalogView';
 import { RadarView } from './components/RadarView';
 import { DeployHubView } from './components/DeployHubView';
@@ -1878,6 +1879,8 @@ function DragaoAzulShell() {
           )}
 
           {activeView === 'game' && <CeuGameView />}
+
+          {activeView === 'engines' && <EnginesView />}
 
           {activeView === 'agents' && (
             <AgentsCatalogView
