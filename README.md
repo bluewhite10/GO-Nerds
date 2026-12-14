@@ -6,6 +6,10 @@ Radar de provedores/redes, sincronização híbrida (local → servidor → nuve
 base de conhecimento por PDFs e deploy multi-plataforma. App React/Vite +
 servidor Express/TypeScript (`server.ts`) com PWA.
 
+> 🤖 **Os 4 agentes agora têm API pública, são autônomos e contam com um motor de pesquisa.**
+> Veja **[AGENTS.md](AGENTS.md)** para conhecer a equipe e usar `POST /api/agents/mission`.
+> Abra a aba **"Agentes API"** na interface para enviar missões e acompanhar cada agente.
+
 ## Rodar localmente
 
 Pré-requisitos: Node.js >= 20.
