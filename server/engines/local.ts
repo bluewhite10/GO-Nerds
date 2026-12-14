@@ -101,22 +101,36 @@ export default ${pascal};
 function moduleFile(title: string): string {
   return `/**
  * ${title}
+ *
  * Utilitários puros gerados pelo motor local do DeepWorks.
+ * Regras aplicadas: funções puras, determinísticas, nomes explícitos,
+ * validação de entradas e sem dependências externas (engenharia profunda).
  */
 
+/** Remove espaços redundantes e normaliza o texto para processamento. */
 export function normalizeText(value: string): string {
   return value.replace(/\\s+/g, ' ').trim();
 }
 
+/** Conta palavras de forma determinística, mesmo com entrada vazia. */
 export function countWords(value: string): number {
   const normalized = normalizeText(value);
-  return normalized ? normalized.split(' ').length : 0;
+  return normalized.length === 0 ? 0 : normalized.split(' ').length;
 }
 
+/** Trunca preservando o limite; nunca retorna um valor maior que maxLength. */
 export function truncateText(value: string, maxLength: number): string {
-  const limit = Math.max(0, Math.trunc(maxLength));
+  if (!Number.isFinite(maxLength) || maxLength < 0) {
+    throw new RangeError('maxLength deve ser um número finito e não negativo.');
+  }
+  const limit = Math.trunc(maxLength);
   if (value.length <= limit) return value;
   return value.slice(0, limit).trimEnd();
+}
+
+/** Verifica se o texto contém conteúdo útil após normalização. */
+export function hasContent(value: string): boolean {
+  return normalizeText(value).length > 0;
 }
 `;
 }
@@ -124,20 +138,27 @@ export function truncateText(value: string, maxLength: number): string {
 function testFile(moduleBase: string): string {
   return `import assert from 'node:assert/strict';
 import test from 'node:test';
-import { countWords, normalizeText, truncateText } from './${moduleBase}';
+import { countWords, hasContent, normalizeText, truncateText } from './${moduleBase}';
 
-test('normalizeText remove espaços extras', () => {
+test('normalizeText colapsa espaços e remove bordas', () => {
   assert.equal(normalizeText('  olá   mundo  '), 'olá mundo');
+  assert.equal(normalizeText(''), '');
 });
 
-test('countWords conta palavras normalizadas', () => {
+test('countWords lida com entrada vazia e repetida', () => {
   assert.equal(countWords('  um   dois três '), 3);
   assert.equal(countWords('   '), 0);
 });
 
-test('truncateText respeita o limite', () => {
+test('truncateText respeita o limite e rejeita limites inválidos', () => {
   assert.equal(truncateText('abcdef', 3), 'abc');
   assert.equal(truncateText('abc', 10), 'abc');
+  assert.throws(() => truncateText('abc', -1), RangeError);
+});
+
+test('hasContent detecta texto útil', () => {
+  assert.equal(hasContent('   '), false);
+  assert.equal(hasContent(' ok '), true);
 });
 `;
 }

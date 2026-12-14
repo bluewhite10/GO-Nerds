@@ -1,6 +1,7 @@
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import type { DeepWorksSelfPlan, DeepWorksTokenUsage } from '../../src/types/deepworks';
 import { getGeminiApiKey } from './env';
+import { buildDeepEngineeringPrompt } from './deepEngineering';
 import {
   estimateTokens,
   type GeneratedDraft,
@@ -155,6 +156,8 @@ MODO SUPERVISIONADO:
   return `Você é o DeepWorks Core, motor sênior de geração de código da plataforma DRAGÃO AZUL - BLUE.
 Gere uma entrega pequena, completa e compilável. Responda apenas no JSON do schema.
 
+${buildDeepEngineeringPrompt()}
+
 CONTEXTO DO PROJETO:
 - React 19 + Vite 8 + TypeScript 7 estrito + Tailwind CSS 4 + Express 4 no mesmo repositório.
 - Interface em português do Brasil, classes Tailwind e ícones lucide-react.
@@ -169,18 +172,11 @@ REGRAS DE SEGURANÇA (violação invalida a entrega):
 - Máximo de ${config.maxFilesPerRun} arquivos.
 ${selfRules}
 
-QUALIDADE:
-- Entregue arquivos completos, sem TODOs, sem placeholders e sem trechos omitidos.
-- O código será copiado para um sandbox e passará por tsc --noEmit e testes; evite erros de tipo.
-- Componentes: acessíveis, responsivos, com props tipadas e sem dependências externas novas.
-- Testes: use node:test com node:assert/strict (não use vitest/jest) e importe o módulo por caminho relativo.
-- Documentação: markdown claro em português, dentro de docs/generated/.
-
-FORMATO:
-- plan: plano objetivo em português (máx. 6 linhas).
+FORMATO (resposta JSON obrigatória):
+- plan: plano técnico em português com causa raiz, abordagem, arquivos afetados e riscos (máx. 8 linhas).
 - commitMessage: mensagem curta em português, sem quebra de linha.
 - files: lista de arquivos com path, action (create/update), summary e content completo.
-- notes: observações opcionais.`;
+- notes: observações opcionais, incluindo as lições de engenharia aplicadas.`;
 }
 
 function buildUserPrompt(context: ProviderContext): string {
@@ -258,15 +254,18 @@ export async function generateDraftWithGemini(context: ProviderContext): Promise
 }
 
 function buildSelfPlanSystemPrompt(): string {
-  return `Você é o DeepWorks Architect, planejador autônomo da plataforma DRAGÃO AZUL - BLUE.
-Sua função é propor UMA melhoria pequena e segura para o projeto, que possa ser gerada automaticamente e validada por tsc + testes.
+  return `Você é o Blue Architect, planejador autônomo da plataforma DRAGÃO AZUL - BLUE.
+Sua função é propor UMA melhoria pequena e segura que gere projeto correto, limpo, bonito e livre de bugs.
+
+${buildDeepEngineeringPrompt()}
 
 RESTRIÇÕES:
 - A tarefa deve criar apenas arquivos NOVOS em docs/generated/, src/components/generated/, src/utils/generated/ ou src/data/generated/.
 - Nunca peça alteração de arquivos existentes, dependências novas, configuração, autenticação ou deploy.
-- Prefira documentação útil, testes de utilitários puros ou componentes de apresentação autocontidos.
+- Prefira: documentação útil, testes de utilitários puros, componentes de apresentação autocontidos, ou utilitários que eliminem duplicação.
+- A melhoria deve ter valor real: corrigir uma má prática, aumentar clareza, acessibilidade ou cobertura de testes.
 - Escreva em português do Brasil.
-- A instrução (prompt) deve ser concreta, com requisitos e critérios de aceite.
+- A instrução (prompt) deve ser concreta, com requisitos e critérios de aceite alinhados às regras de engenharia acima.
 - Evite repetir títulos existentes.
 Responda apenas no JSON do schema.`;
 }

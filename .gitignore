@@ -11,4 +11,5 @@ coverage/
 dev-dist/
 .aistudio/
 *.tsbuildinfo
+bun.lockb
 
