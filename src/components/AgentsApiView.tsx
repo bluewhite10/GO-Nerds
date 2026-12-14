@@ -8,6 +8,7 @@ import {
   CircleDot,
   Clock3,
   Code2,
+  Crown,
   ExternalLink,
   FileCode2,
   Hammer,
@@ -25,22 +26,26 @@ import type {
   AgentId,
   AgentMission,
   AgentPublicProfile,
+  LearningInsight,
+  OutonoOperation,
   ResearchReport,
 } from '../types/agents';
 import { agentsService } from '../services/agentsService';
 
-const AGENT_ICONS: Record<AgentId, LucideIcon> = {
+const AGENT_ICONS: Record<string, LucideIcon> = {
   architect: BrainCircuit,
   core: Code2,
   shield: ShieldCheck,
   forge: Hammer,
+  outono: Crown,
 };
 
-const AGENT_COLORS: Record<AgentId, string> = {
+const AGENT_COLORS: Record<string, string> = {
   architect: 'from-violet-500/20 to-violet-500/5 text-violet-600 dark:text-violet-300',
   core: 'from-blue-500/20 to-blue-500/5 text-blue-600 dark:text-blue-300',
   shield: 'from-emerald-500/20 to-emerald-500/5 text-emerald-600 dark:text-emerald-300',
   forge: 'from-amber-500/20 to-amber-500/5 text-amber-600 dark:text-amber-300',
+  outono: 'from-orange-500/25 to-amber-500/5 text-orange-600 dark:text-orange-300',
 };
 
 const STATUS_LABELS: Record<string, { label: string; className: string }> = {
@@ -79,7 +84,8 @@ function StatusPill({ status }: { status: string }) {
 }
 
 function AgentCard({ agent, onAsk }: { agent: AgentPublicProfile; onAsk: (agent: AgentPublicProfile) => void }) {
-  const Icon = AGENT_ICONS[agent.id];
+  const Icon = AGENT_ICONS[agent.id] ?? Bot;
+  const isCommander = agent.role === 'commander';
   return (
     <div className={`rounded-2xl border border-slate-200 bg-gradient-to-br p-5 dark:border-slate-800 ${AGENT_COLORS[agent.id]}`}>
       <div className="flex items-start justify-between gap-3">
@@ -87,7 +93,7 @@ function AgentCard({ agent, onAsk }: { agent: AgentPublicProfile; onAsk: (agent:
           <Icon className="h-5 w-5" />
         </span>
         <span className="text-[10px] font-semibold uppercase tracking-[0.16em] opacity-70">
-          Etapa {agent.stageOrder}
+          {isCommander ? 'Comandante' : `Etapa ${agent.stageOrder}`}
         </span>
       </div>
       <p className="mt-4 text-2xl" aria-hidden="true">{agent.emoji}</p>
@@ -115,7 +121,7 @@ function AgentCard({ agent, onAsk }: { agent: AgentPublicProfile; onAsk: (agent:
         className="dragao-accent-btn mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold"
       >
         <Play className="h-3.5 w-3.5" />
-        Pedir a {agent.name}
+        {isCommander ? 'Comandar' : `Pedir a ${agent.name}`}
       </button>
       <code className="mt-2 block break-all text-[9px] text-slate-400 dark:text-slate-500">
         {agent.endpoint}
@@ -136,17 +142,24 @@ export function AgentsApiView() {
   const [notice, setNotice] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [expandedResearch, setExpandedResearch] = useState<string | null>(null);
+  const [outonoCommand, setOutonoCommand] = useState('');
+  const [operations, setOperations] = useState<OutonoOperation[]>([]);
+  const [insights, setInsights] = useState<LearningInsight[]>([]);
 
   const refresh = useCallback(async (silent = false) => {
     try {
-      const [catalog, missionList, researchList] = await Promise.all([
+      const [catalog, missionList, researchList, operationList, insightList] = await Promise.all([
         agentsService.catalog(),
         agentsService.missions(30),
         agentsService.research(10),
+        agentsService.outonoOperations(),
+        agentsService.learning(),
       ]);
       setAgents(catalog.agents);
       setMissions(missionList.missions);
       setResearch(researchList.reports);
+      setOperations(operationList.operations);
+      setInsights(insightList.insights);
       setError(null);
     } catch (err) {
       if (!silent) setError(err instanceof Error ? err.message : String(err));
@@ -157,15 +170,19 @@ export function AgentsApiView() {
     let mounted = true;
     const load = async (silent: boolean) => {
       try {
-        const [catalog, missionList, researchList] = await Promise.all([
+        const [catalog, missionList, researchList, operationList, insightList] = await Promise.all([
           agentsService.catalog(),
           agentsService.missions(30),
           agentsService.research(10),
+          agentsService.outonoOperations(),
+          agentsService.learning(),
         ]);
         if (!mounted) return;
         setAgents(catalog.agents);
         setMissions(missionList.missions);
         setResearch(researchList.reports);
+        setOperations(operationList.operations);
+        setInsights(insightList.insights);
         setError(null);
       } catch (err) {
         if (!mounted) return;
@@ -222,10 +239,35 @@ export function AgentsApiView() {
   };
 
   const askAgent = (agent: AgentPublicProfile) => {
+    if (agent.role === 'commander') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setNotice('OUTONO selecionado. Dê uma ordem no painel de comando abaixo.');
+      return;
+    }
     setGoal(agent.recommendedMission);
     setMode(agent.defaultMode);
     window.scrollTo({ top: 0, behavior: 'smooth' });
     setNotice(`${agent.name} selecionado. Ajuste a missão e envie.`);
+  };
+
+  const commandOutono = (event: FormEvent) => {
+    event.preventDefault();
+    if (outonoCommand.trim().length < 3) {
+      setError('Dê uma ordem com pelo menos 3 caracteres.');
+      return;
+    }
+    void run(
+      'outono',
+      async () => {
+        await agentsService.outono(outonoCommand.trim());
+        setOutonoCommand('');
+      },
+      'OUTONO assumiu o comando e está coordenando a equipe.',
+    );
+  };
+
+  const triggerLearning = () => {
+    void run('learning', () => agentsService.learn(), 'Ciclo de aprendizado concluído. Lições distribuídas aos agentes.');
   };
 
   const doResearch = (event: FormEvent) => {
@@ -309,11 +351,117 @@ export function AgentsApiView() {
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
           Cada agente é especialista em uma etapa. Juntos, cooperam em pipeline autônomo.
         </p>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
           {agents.map((agent) => (
             <AgentCard key={agent.id} agent={agent} onAsk={askAgent} />
           ))}
         </div>
+      </section>
+
+      {/* OUTONO — comandante das operações */}
+      <section className="relative overflow-hidden rounded-2xl border border-orange-300/60 bg-gradient-to-br from-orange-500/10 via-amber-500/5 to-transparent p-5 dark:border-orange-500/30">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl">
+            <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-orange-600 dark:text-orange-300">
+              <Crown className="h-3.5 w-3.5" />
+              Comando central · OUTONO
+            </p>
+            <h2 className="mt-1 font-display text-xl font-bold text-slate-900 dark:text-white">
+              🍂 OUTONO — Líder e Comandante das Operações
+            </h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              Uma "mãozinha" que mexe em tudo e ativa tudo: interpreta sua ordem, ativa os motores,
+              delega aos 4 agentes e supervisiona a entrega. Chefe das operações.
+            </p>
+            <code className="mt-2 block text-[10px] text-slate-500 dark:text-slate-400">
+              POST /api/agents/outono/command · GET /api/agents/outono/operations
+            </code>
+          </div>
+          <form onSubmit={commandOutono} className="flex w-full max-w-xl flex-col gap-2 sm:flex-row">
+            <input
+              value={outonoCommand}
+              onChange={(event) => setOutonoCommand(event.target.value)}
+              placeholder="Ex.: ative tudo e melhore o projeto"
+              className="min-w-0 flex-1 rounded-lg border border-orange-300 bg-white px-3 py-2 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 dark:border-orange-500/30 dark:bg-slate-950/60 dark:text-white"
+            />
+            <button
+              type="submit"
+              disabled={busy !== null}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-500 disabled:opacity-60"
+            >
+              {busy === 'outono' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Crown className="h-4 w-4" />}
+              Comandar
+            </button>
+          </form>
+        </div>
+
+        {operations.length > 0 && (
+          <div className="mt-4 border-t border-orange-300/40 pt-3 dark:border-orange-500/20">
+            <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">Últimas operações do OUTONO</p>
+            <div className="mt-2 space-y-1.5">
+              {operations.slice(0, 5).map((operation) => (
+                <div key={operation.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/60 px-3 py-2 text-xs dark:bg-slate-950/40">
+                  <span className="truncate text-slate-700 dark:text-slate-200">“{operation.command}”</span>
+                  <div className="flex items-center gap-2">
+                    <StatusPill status={operation.status === 'executing' ? 'building' : operation.status === 'done' ? 'delivered' : operation.status} />
+                    <span className="text-[10px] text-slate-400">{operation.steps.filter((step) => step.status === 'done').length}/{operation.steps.length} passos</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Auto-aprendizado */}
+      <section className="dragao-surface rounded-2xl border p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-slate-900 dark:text-white">
+              <BrainCircuit className="h-4 w-4 text-violet-600 dark:text-violet-300" />
+              Auto-aprendizado dos agentes
+            </h2>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              Eles aprendem com os scripts dos usuários e com as dificuldades dos projetos. As lições são injetadas nos prompts.
+            </p>
+            <code className="mt-1 block text-[10px] text-slate-400">POST /api/agents/learning · GET /api/agents/learning</code>
+          </div>
+          <button
+            type="button"
+            onClick={triggerLearning}
+            disabled={busy !== null}
+            className="dragao-accent-btn inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold disabled:opacity-60"
+          >
+            {busy === 'learning' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <BrainCircuit className="h-3.5 w-3.5" />}
+            Aprender agora
+          </button>
+        </div>
+
+        {insights.length === 0 ? (
+          <p className="mt-4 rounded-xl border border-dashed border-slate-300 px-4 py-6 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+            Nenhuma lição ainda. Clique em "Aprender agora" para analisar scripts e dificuldades.
+          </p>
+        ) : (
+          <ul className="mt-4 max-h-64 space-y-1.5 overflow-y-auto">
+            {insights.map((insight) => (
+              <li key={insight.id} className="flex items-start gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs dark:border-slate-800">
+                <span className={`mt-0.5 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                  insight.category === 'pitfall'
+                    ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
+                    : insight.category === 'fix'
+                      ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'
+                      : 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300'
+                }`}>
+                  {insight.category}
+                </span>
+                <span className="min-w-0 flex-1 text-slate-600 dark:text-slate-300">{insight.text}</span>
+                <span className="shrink-0 text-[10px] text-slate-400" title={`${insight.occurrences} ocorrência(s)`}>
+                  {Math.round(insight.confidence * 100)}%
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
@@ -404,6 +552,10 @@ export function AgentsApiView() {
               ['GET', '/api/agents/status', 'Status dos agentes'],
               ['GET', '/api/agents/knowledge', 'Conhecimento profundo'],
               ['POST', '/api/agents/mission', 'Enviar missão autônoma'],
+              ['POST', '/api/agents/outono/command', 'Comandar o OUTONO'],
+              ['GET', '/api/agents/outono/operations', 'Operações do líder'],
+              ['GET', '/api/agents/learning', 'Lições aprendidas'],
+              ['POST', '/api/agents/learning', 'Ensinar com scripts'],
               ['GET', '/api/agents/missions', 'Acompanhar missões'],
               ['POST', '/api/agents/research', 'Pesquisar dados'],
               ['POST', '/api/agents/core/ask', 'Perguntar a um agente'],

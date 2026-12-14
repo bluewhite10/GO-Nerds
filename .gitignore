@@ -12,4 +12,5 @@ dev-dist/
 .aistudio/
 *.tsbuildinfo
 bun.lockb
+scripts/deepworks-daemon.cmd
 

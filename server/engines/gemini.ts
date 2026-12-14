@@ -2,6 +2,7 @@ import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import type { DeepWorksSelfPlan, DeepWorksTokenUsage } from '../../src/types/deepworks';
 import { getGeminiApiKey } from './env';
 import { buildDeepEngineeringPrompt } from './deepEngineering';
+import { getLearningContext } from './learningEngine';
 import {
   estimateTokens,
   type GeneratedDraft,
@@ -139,8 +140,9 @@ function truncate(value: string, maxChars: number): string {
   return `${value.slice(0, maxChars)}\n[... truncado ...]`;
 }
 
-function buildSystemPrompt(context: ProviderContext): string {
+async function buildSystemPrompt(context: ProviderContext): Promise<string> {
   const { task, config } = context;
+  const learning = await getLearningContext(12);
   const selfRules =
     task.source === 'self'
       ? `
@@ -157,6 +159,8 @@ MODO SUPERVISIONADO:
 Gere uma entrega pequena, completa e compilável. Responda apenas no JSON do schema.
 
 ${buildDeepEngineeringPrompt()}
+
+${learning}
 
 CONTEXTO DO PROJETO:
 - React 19 + Vite 8 + TypeScript 7 estrito + Tailwind CSS 4 + Express 4 no mesmo repositório.
@@ -213,7 +217,7 @@ Gere a menor entrega que cumpra a tarefa com qualidade de produção.`;
 export async function generateDraftWithGemini(context: ProviderContext): Promise<GeneratedDraft> {
   const selected = context.config.model;
   const candidates = Array.from(new Set([selected, HYDROGEN, LITE]));
-  const system = buildSystemPrompt(context);
+  const system = await buildSystemPrompt(context);
   const contents = buildUserPrompt(context);
   const errors: string[] = [];
 
@@ -253,11 +257,14 @@ export async function generateDraftWithGemini(context: ProviderContext): Promise
   throw new Error(`Gemini indisponível: ${errors.join(' | ').slice(0, 900)}`);
 }
 
-function buildSelfPlanSystemPrompt(): string {
+async function buildSelfPlanSystemPrompt(): Promise<string> {
+  const learning = await getLearningContext(8);
   return `Você é o Blue Architect, planejador autônomo da plataforma DRAGÃO AZUL - BLUE.
 Sua função é propor UMA melhoria pequena e segura que gere projeto correto, limpo, bonito e livre de bugs.
 
 ${buildDeepEngineeringPrompt()}
+
+${learning}
 
 RESTRIÇÕES:
 - A tarefa deve criar apenas arquivos NOVOS em docs/generated/, src/components/generated/, src/utils/generated/ ou src/data/generated/.
@@ -293,7 +300,7 @@ Proponha uma melhoria pequena de alto valor, segura para auto-commit.`;
 export async function planNextTaskWithGemini(
   context: SelfPlanContext,
 ): Promise<DeepWorksSelfPlan | null> {
-  const system = buildSelfPlanSystemPrompt();
+  const system = await buildSelfPlanSystemPrompt();
   const contents = buildSelfPlanUserPrompt(context);
   try {
     const result = await callOnce(LITE, system, contents, SELF_PLAN_SCHEMA, 45_000);

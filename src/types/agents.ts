@@ -1,5 +1,68 @@
 export type AgentId = 'architect' | 'core' | 'shield' | 'forge';
 
+export type AgentRole = 'agent' | 'commander';
+
+export interface LearningInsight {
+  id: string;
+  category: 'convention' | 'pattern' | 'pitfall' | 'fix';
+  source: 'script' | 'difficulty' | 'engineering';
+  text: string;
+  occurrences: number;
+  confidence: number;
+  learnedAt: string;
+  lastSeenAt: string;
+}
+
+export interface LearningReport {
+  id: string;
+  scriptsAnalyzed: number;
+  difficultiesAnalyzed: number;
+  insights: LearningInsight[];
+  summary: string;
+  createdAt: string;
+  durationMs: number;
+}
+
+export interface OutonoOperationStep {
+  id: string;
+  action: string;
+  agent: AgentId | 'outono' | 'system';
+  status: 'pending' | 'running' | 'done' | 'failed';
+  detail: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+
+export type OutonoCommandKind = 'activate' | 'research' | 'mission' | 'learn' | 'status' | 'delegate';
+
+export interface OutonoOperation {
+  id: string;
+  command: string;
+  kind: OutonoCommandKind;
+  status: 'planning' | 'executing' | 'done' | 'failed';
+  steps: OutonoOperationStep[];
+  result: string;
+  error: string | null;
+  missionId: string | null;
+  researchId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OutonoStatus {
+  ok: boolean;
+  name: string;
+  title: string;
+  role: string;
+  teamSize: number;
+  operations: number;
+  activeOperations: number;
+  autonomous: boolean;
+  learnedInsights: number;
+  daemonActive: boolean;
+  generatedAt: string;
+}
+
 export interface AgentCapability {
   id: string;
   label: string;
@@ -7,7 +70,8 @@ export interface AgentCapability {
 }
 
 export interface AgentPublicProfile {
-  id: AgentId;
+  id: AgentId | 'outono';
+  role: AgentRole;
   legacyId: string;
   name: string;
   title: string;
@@ -18,7 +82,7 @@ export interface AgentPublicProfile {
   mindset: string;
   capabilities: AgentCapability[];
   specialties: string[];
-  defaultMode: 'plan' | 'build';
+  defaultMode: 'plan' | 'build' | 'auto';
   recommendedMission: string;
   endpoint: string;
 }

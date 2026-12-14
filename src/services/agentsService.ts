@@ -51,4 +51,26 @@ export const agentsService = {
   status(): Promise<{ status: Record<string, unknown> }> {
     return request('/status');
   },
+
+  outono(command: string): Promise<{ operation: import('../types/agents').OutonoOperation }> {
+    return request('/outono/command', { method: 'POST', body: JSON.stringify({ command }) });
+  },
+
+  outonoOperations(): Promise<{ operations: import('../types/agents').OutonoOperation[] }> {
+    return request('/outono/operations');
+  },
+
+  outonoStatus(): Promise<{ status: import('../types/agents').OutonoStatus }> {
+    return request('/outono/status');
+  },
+
+  learning(): Promise<{ insights: import('../types/agents').LearningInsight[] }> {
+    return request('/learning');
+  },
+
+  learn(files?: Array<{ path: string; content: string }>): Promise<{
+    report: import('../types/agents').LearningReport;
+  }> {
+    return request('/learning', { method: 'POST', body: JSON.stringify({ files }) });
+  },
 };

@@ -12,6 +12,8 @@ import {
 } from './agentsService';
 import { runResearch } from './researchEngine';
 import { appendLog } from './store';
+import { issueCommand, listOperations, getOperation, outonoStatus } from './outonoCommander';
+import { runLearningCycle, listInsights } from './learningEngine';
 
 const router = Router();
 
@@ -151,6 +153,98 @@ router.post('/mission', async (req, res) => {
       mission,
       message: 'Missão aceita. Os 4 agentes estão pesquisando e trabalhando nela.',
     });
+  } catch (error) {
+    errorResponse(res, error);
+  }
+});
+
+/* -------------------- OUTONO — líder e comandante -------------------- */
+
+router.get('/outono', async (_req, res) => {
+  try {
+    res.json({
+      ok: true,
+      profile: findAgent('outono'),
+      status: await outonoStatus(),
+      endpoints: {
+        command: 'POST /api/agents/outono/command',
+        operations: 'GET /api/agents/outono/operations',
+        operation: 'GET /api/agents/outono/operations/:id',
+      },
+    });
+  } catch (error) {
+    errorResponse(res, error);
+  }
+});
+
+router.get('/outono/status', async (_req, res) => {
+  try {
+    res.json({ ok: true, status: await outonoStatus() });
+  } catch (error) {
+    errorResponse(res, error);
+  }
+});
+
+router.get('/outono/operations', async (req, res) => {
+  try {
+    const limit = Math.max(1, Math.min(100, Number(req.query.limit) || 30));
+    res.json({ ok: true, operations: await listOperations(limit) });
+  } catch (error) {
+    errorResponse(res, error);
+  }
+});
+
+router.get('/outono/operations/:id', async (req, res) => {
+  try {
+    const operation = await getOperation(req.params.id);
+    if (!operation) {
+      res.status(404).json({ ok: false, error: 'NOT_FOUND', message: 'Operação não encontrada.' });
+      return;
+    }
+    res.json({ ok: true, operation });
+  } catch (error) {
+    errorResponse(res, error);
+  }
+});
+
+/** OUTONO recebe um comando de alto nível e comanda a equipe. */
+router.post('/outono/command', async (req, res) => {
+  try {
+    const body = (req.body ?? {}) as { command?: string };
+    const command = String(body.command ?? '').trim();
+    if (command.length < 3) {
+      res.status(400).json({ ok: false, error: 'INVALID_COMMAND', message: 'Informe um comando com pelo menos 3 caracteres.' });
+      return;
+    }
+    const operation = await issueCommand(command);
+    res.status(201).json({
+      ok: true,
+      operation,
+      message: 'OUTONO assumiu o comando e está coordenando a equipe.',
+    });
+  } catch (error) {
+    errorResponse(res, error);
+  }
+});
+
+/* -------------------- Auto-aprendizado -------------------- */
+
+router.get('/learning', async (req, res) => {
+  try {
+    const limit = Math.max(1, Math.min(200, Number(req.query.limit) || 80));
+    res.json({ ok: true, insights: await listInsights(limit) });
+  } catch (error) {
+    errorResponse(res, error);
+  }
+});
+
+/** Ensina os agentes com scripts dos usuários e dificuldades do projeto. */
+router.post('/learning', async (req, res) => {
+  try {
+    const body = (req.body ?? {}) as { files?: Array<{ path: string; content: string }> };
+    const report = await runLearningCycle(body.files);
+    await appendLog(`AGENTS aprendizado: ${report.summary}`);
+    res.status(201).json({ ok: true, report });
   } catch (error) {
     errorResponse(res, error);
   }

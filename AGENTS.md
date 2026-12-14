@@ -2,6 +2,32 @@
 
 > Quatro engenheiros de software autônomos que resolvem problemas de ponta a ponta: pesquisam, decidem, programam, auditam e entregam código limpo com commit.
 
+> 🤖 **OUTONO é o Líder e Comandante das Operações.** Ele ativa motores, delega missões aos 4 agentes e supervisiona tudo. Os agentes têm **auto-aprendizado**: aprendem com scripts dos usuários e dificuldades dos projetos.
+
+---
+
+## 🍂 OUTONO — o comandante (mãozinha)
+
+O **OUTONO** é o chefe das operações: uma "mãozinha" que mexe em tudo e ativa tudo. Interpreta comandos de alto nível e coordena a equipe.
+
+```bash
+# Dar uma ordem ao comandante
+POST /api/agents/outono/command
+Content-Type: application/json
+
+{ "command": "ative todos os motores e melhore o projeto" }
+```
+
+Tipos de comando reconhecidos: **ativar**, **aprender**, **pesquisar**, **delegar**, **status** e **missão** (padrão).
+
+```bash
+GET /api/agents/outono/status             # status do comandante
+GET /api/agents/outono/operations         # histórico de operações
+GET /api/agents/outono/operations/:id     # detalhe de uma operação
+```
+
+Cada operação registra passos com status (`pending → running → done/failed`) e o agente responsável.
+
 ---
 
 ## Conheça a equipe
@@ -94,6 +120,31 @@ O motor varre o projeto, pontua os arquivos por relevância e (com `GEMINI_API_K
 
 ```bash
 GET /api/agents/research?limit=10   # relatórios anteriores
+```
+
+---
+
+## Auto-aprendizado dos agentes
+
+Os agentes aprendem continuamente com duas fontes:
+
+1. **Scripts dos usuários** — reconhecem padrões como funções puras, contratos explícitos, fail-fast, testes `node:test`, acessibilidade e sanitização.
+2. **Dificuldades dos projetos** — erros reais de typecheck, testes, caminhos e commits viram lições com nível de confiança.
+
+As lições são persistidas em `.deepworks/learning.json` e injetadas automaticamente nos prompts dos agentes via `getLearningContext()` — quanto mais uma lição aparece, maior sua confiança.
+
+```bash
+POST /api/agents/learning                 # executa ciclo de aprendizado
+GET  /api/agents/learning?limit=80        # lista lições aprendidas
+```
+
+Você também pode ensinar com scripts específicos:
+
+```bash
+POST /api/agents/learning
+Content-Type: application/json
+
+{ "files": [{ "path": "src/utils/meu.ts", "content": "..." }] }
 ```
 
 ---
