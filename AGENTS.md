@@ -122,6 +122,16 @@ O motor varre o projeto, pontua os arquivos por relevância e (com `GEMINI_API_K
 GET /api/agents/research?limit=10   # relatórios anteriores
 ```
 
+### Diagnóstico estático (anti-falso-positivo)
+```bash
+POST /api/diagnostics/diagnose
+Content-Type: application/json
+
+{ "files": [{ "path": "src/server/x.ts", "content": "...", "language": "TypeScript" }] }
+```
+
+O analisador percorre o arquivo como um fluxo único e ignora delimitadores dentro de strings, template literals, regex e comentários — evitando os "13 erros" falsos que um scanner linha-a-linha produzia. Use-o em qualquer projeto (ex.: jaco-ia) para diagnóstico confiável.
+
 ---
 
 ## Auto-aprendizado dos agentes
