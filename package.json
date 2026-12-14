@@ -20,7 +20,11 @@
     "deepworks:install": "tsx scripts/install-deepworks.ts",
     "deepworks:uninstall": "tsx scripts/uninstall-deepworks.ts",
     "deepworks:status": "tsx scripts/deepworks-status.ts",
-    "deepworks:check": "tsx scripts/deepworks-selfcheck.ts"
+    "deepworks:check": "tsx scripts/deepworks-selfcheck.ts",
+    "cf:init": "npx wrangler init",
+    "cf:build": "vite build",
+    "cf:deploy": "npx wrangler publish",
+    "cf:secret": "npx wrangler secret put GEMINI_API_KEY"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

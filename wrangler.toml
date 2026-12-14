@@ -1,0 +1,15 @@
+name = "dragao-azul-blue"
+main = "dist/index.html"
+html = "dist/index.html"
+
+[build]
+  command = "vite build"
+  output_dir = "dist"
+
+[env]
+  # Chave da Google AI (usada pelo server.ts e motores DeepWorks)
+  GEMINI_API_KEY = ""
+
+[[rules]]
+  # Serve API routes via Cloudflare Functions (if needed)
+  # All other requests fall through to the static site
