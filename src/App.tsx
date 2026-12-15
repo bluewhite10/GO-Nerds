@@ -7,6 +7,7 @@ import { KodaTopBar } from './components/KodaTopBar';
 import { KodaWorkspace } from './components/KodaWorkspace';
 import { CeuGameView } from './components/CeuGameView';
 import { EnginesView } from './components/EnginesView';
+import { ProgrammingFieldView } from './components/ProgrammingFieldView';
 import { AgentsApiView } from './components/AgentsApiView';
 import { PlatformView } from './components/PlatformView';
 import { AgentsCatalogView } from './components/AgentsCatalogView';
@@ -167,6 +168,7 @@ function DragaoAzulShell() {
     }
     return !loadPortalEnteredPreference();
   });
+  const [showProgrammingField, setShowProgrammingField] = useState(false);
   const [openedFolderName, setOpenedFolderName] = useState<string | null>(null);
   const [folderNotice, setFolderNotice] = useState<string | null>(null);
   const folderInputRef = useRef<HTMLInputElement | null>(null);
@@ -1779,10 +1781,42 @@ function DragaoAzulShell() {
           onEnterWorkspace={() => {
             savePortalEnteredPreference(true);
             setShowPortal3D(false);
-            setActiveView('workspace');
+            setShowProgrammingField(true);
           }}
           onOpenFolderFromPortal={handleTriggerOpenFolder}
           onOpenPCInstaller={() => setPcInstallerOpen(true)}
+        />
+      ) : showProgrammingField ? (
+        <ProgrammingFieldView
+          onEnterEmpty={() => {
+            setShowProgrammingField(false);
+            setFiles([]);
+            setActiveFileId('');
+            setActiveView('workspace');
+            setWorkspaceTab('editor');
+          }}
+          onOpenFolder={() => {
+            setShowProgrammingField(false);
+            setActiveView('workspace');
+            setWorkspaceTab('editor');
+          }}
+          onAskAgent={(prompt) => {
+            setShowProgrammingField(false);
+            setActiveView('workspace');
+            setWorkspaceTab('editor');
+            handleSendPrompt(prompt);
+          }}
+          onCommandOutono={(command) => {
+            setShowProgrammingField(false);
+            setActiveView('agents-api');
+            setFolderNotice(`OUTONO recebeu: ${command}`);
+          }}
+          recentProjects={[]}
+          onPickProject={() => {
+            setShowProgrammingField(false);
+            setActiveView('workspace');
+            setWorkspaceTab('editor');
+          }}
         />
       ) : (
         <>

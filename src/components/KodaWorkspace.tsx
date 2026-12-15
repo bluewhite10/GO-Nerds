@@ -20,9 +20,12 @@ import {
   KeyRound,
   Layers,
   LogOut,
+  Maximize2,
+  Minimize2,
   Monitor,
   Moon,
   Palette,
+  Play,
   Plus,
   Radar,
   RefreshCw,
@@ -42,6 +45,7 @@ import { PdfKnowledgePanel } from './PdfKnowledgePanel';
 import { DRAGAO_DEEP_AGENTS } from '../data/marketCatalog';
 import { FUTURISTIC_THEMES } from '../data/themesAndPlugins';
 import { extractCodeSymbols, runStaticDiagnostics } from '../utils/codeAnalyzer';
+import { buildEffectBundle, VISUAL_EFFECT_PLUGINS } from '../utils/visualEffects';
 import { computeLineDiff } from '../utils/diff';
 import { copyTextToClipboard } from '../utils/clipboard';
 import type {
@@ -206,6 +210,9 @@ export function KodaWorkspace({
 }: KodaWorkspaceProps) {
   const { user, profile, loginWithGoogle, logout } = useAuth();
   const [previewViewport, setPreviewViewport] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
+  const [previewFullscreen, setPreviewFullscreen] = useState(false);
+  const [activeEffects, setActiveEffects] = useState<string[]>([]);
+  const [effectsOpen, setEffectsOpen] = useState(false);
   const [previewNonce, setPreviewNonce] = useState(0);
   const [previewErrors, setPreviewErrors] = useState<string[]>([]);
   const [copiedPreviewUrl, setCopiedPreviewUrl] = useState(false);
@@ -299,6 +306,15 @@ export function KodaWorkspace({
     return () => window.removeEventListener('message', onMessage);
   }, []);
 
+  useEffect(() => {
+    if (!previewFullscreen) return;
+    const handler = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPreviewFullscreen(false);
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [previewFullscreen]);
+
   const hasCustomIndexHtml = useMemo(
     () => files.some((f) => f.path === 'index.html' || f.path === 'public/index.html'),
     [files],
@@ -324,6 +340,14 @@ export function KodaWorkspace({
 })();
 </script>`;
 
+    const effects = buildEffectBundle(activeEffects);
+    const effectsCss = effects.css
+      ? `<style data-effects="dragao">\n${effects.css}\n</style>`
+      : '';
+    const effectsScript = effects.script
+      ? `<script data-effects="dragao">\n${effects.script}\n</script>`
+      : '';
+
     const indexFile =
       files.find((f) => f.path === 'index.html') ||
       files.find((f) => f.path === 'public/index.html');
@@ -341,14 +365,14 @@ export function KodaWorkspace({
     if (indexFile) {
       let html = indexFile.content;
       if (/<head[^>]*>/i.test(html)) {
-        html = html.replace(/<head([^>]*)>/i, `<head$1>${errorHookScript}\n${cssBlocks}`);
+        html = html.replace(/<head([^>]*)>/i, `<head$1>${errorHookScript}\n${cssBlocks}\n${effectsCss}`);
       } else {
-        html = `${errorHookScript}\n${cssBlocks}\n${html}`;
+        html = `${errorHookScript}\n${cssBlocks}\n${effectsCss}\n${html}`;
       }
       if (/<\/body>/i.test(html)) {
-        html = html.replace(/<\/body>/i, `${jsBlocks}\n</body>`);
+        html = html.replace(/<\/body>/i, `${jsBlocks}\n${effectsScript}\n</body>`);
       } else {
-        html = `${html}\n${jsBlocks}`;
+        html = `${html}\n${jsBlocks}\n${effectsScript}`;
       }
       return html;
     }
@@ -380,6 +404,7 @@ ${errorHookScript}
   pre { margin: 0; font-size: 11px; color: #cbd5e1; white-space: pre-wrap; word-break: break-word; max-height: 180px; overflow: auto; }
 </style>
 ${cssBlocks}
+${effectsCss}
 </head>
 <body>
   <div class="banner">
@@ -388,9 +413,10 @@ ${cssBlocks}
   </div>
   <div class="grid">${fileCards}</div>
   ${jsBlocks}
+  ${effectsScript}
 </body>
 </html>`;
-  }, [files, memory.projectGoal, previewNonce]);
+  }, [files, memory.projectGoal, previewNonce, activeEffects]);
 
   const diffResult = useMemo(() => {
     if (!previewPatch) return null;
@@ -1402,6 +1428,75 @@ ${cssBlocks}
                   Atualizar
                 </button>
 
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setEffectsOpen((open) => !open)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-md text-slate-700 dark:text-slate-200 hover:bg-slate-500/10"
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    Efeitos {activeEffects.length > 0 && `(${activeEffects.length})`}
+                  </button>
+                  {effectsOpen && (
+                    <div className="absolute right-0 top-8 z-30 w-72 rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                      <p className="mb-2 text-[11px] font-semibold text-slate-800 dark:text-slate-100">
+                        Plugins de efeitos & animações
+                      </p>
+                      <div className="max-h-64 space-y-1 overflow-y-auto">
+                        {VISUAL_EFFECT_PLUGINS.map((plugin) => {
+                          const active = activeEffects.includes(plugin.id);
+                          return (
+                            <button
+                              key={plugin.id}
+                              type="button"
+                              onClick={() => {
+                                setActiveEffects((prev) =>
+                                  active ? prev.filter((id) => id !== plugin.id) : [...prev, plugin.id],
+                                );
+                                setPreviewNonce((n) => n + 1);
+                              }}
+                              className={`flex w-full items-start gap-2 rounded-lg border px-2 py-1.5 text-left text-[11px] ${
+                                active
+                                  ? 'border-blue-400 bg-blue-50 text-blue-800 dark:bg-blue-500/15 dark:text-blue-200'
+                                  : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'
+                              }`}
+                            >
+                              <span>{plugin.icon}</span>
+                              <span className="min-w-0 flex-1">
+                                <strong className="block">{plugin.name}</strong>
+                                <span className="block text-[10px] opacity-70">{plugin.description}</span>
+                              </span>
+                              {active && <Check className="h-3 w-3 shrink-0" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {activeEffects.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveEffects([]);
+                            setPreviewNonce((n) => n + 1);
+                          }}
+                          className="mt-2 text-[10px] font-semibold text-rose-600 hover:underline"
+                        >
+                          Limpar efeitos
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setPreviewFullscreen(true)}
+                  title="Tela cheia"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-md text-slate-700 dark:text-slate-200 hover:bg-slate-500/10"
+                >
+                  <Maximize2 className="w-3 h-3" />
+                  Tela cheia
+                </button>
+
                 <button
                   type="button"
                   disabled={publishingPreview}
@@ -2053,6 +2148,42 @@ ${cssBlocks}
           </div>
         </form>
       </section>
+
+      {previewFullscreen && (
+        <div
+          className="fixed inset-0 z-[200] flex flex-col bg-slate-950/95 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pré-visualização em tela cheia"
+        >
+          <div className="flex items-center justify-between gap-3 border-b border-slate-700/60 px-4 py-2.5">
+            <div className="flex items-center gap-2 text-sm font-semibold text-white">
+              <Play className="h-4 w-4 text-emerald-400" />
+              Pré-visualização em tela cheia
+              {activeEffects.length > 0 && (
+                <span className="rounded-full bg-blue-500/20 px-2 py-0.5 text-[10px] text-blue-300">
+                  {activeEffects.length} efeito(s)
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setPreviewFullscreen(false)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+            >
+              <Minimize2 className="h-3.5 w-3.5" />
+              Sair da tela cheia (Esc)
+            </button>
+          </div>
+          <iframe
+            key={`full-${previewNonce}`}
+            title="Pré-visualização tela cheia"
+            sandbox="allow-scripts"
+            srcDoc={previewSrcDoc}
+            className="h-full w-full flex-1 border-0 bg-white"
+          />
+        </div>
+      )}
     </div>
   );
 }
