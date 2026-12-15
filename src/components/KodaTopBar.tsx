@@ -11,6 +11,7 @@ const NAV_ITEMS: Array<{ id: KodaView; label: string }> = [
   { id: 'game', label: 'Ir para o Céu' },
   { id: 'engines', label: 'Motores' },
   { id: 'agents-api', label: 'Agentes API' },
+  { id: 'platform', label: 'Plataforma' },
   { id: 'agents', label: 'Agentes' },
   { id: 'radar', label: 'Radar' },
   { id: 'deploy', label: 'Servidores' },

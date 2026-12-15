@@ -8,6 +8,7 @@ import { KodaWorkspace } from './components/KodaWorkspace';
 import { CeuGameView } from './components/CeuGameView';
 import { EnginesView } from './components/EnginesView';
 import { AgentsApiView } from './components/AgentsApiView';
+import { PlatformView } from './components/PlatformView';
 import { AgentsCatalogView } from './components/AgentsCatalogView';
 import { RadarView } from './components/RadarView';
 import { DeployHubView } from './components/DeployHubView';
@@ -1884,6 +1885,8 @@ function DragaoAzulShell() {
           {activeView === 'engines' && <EnginesView />}
 
           {activeView === 'agents-api' && <AgentsApiView />}
+
+          {activeView === 'platform' && <PlatformView />}
 
           {activeView === 'agents' && (
             <AgentsCatalogView

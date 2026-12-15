@@ -133,6 +133,7 @@ export type KodaView =
   | 'game'
   | 'engines'
   | 'agents-api'
+  | 'platform'
   | 'agents'
   | 'radar'
   | 'deploy'

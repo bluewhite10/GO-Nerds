@@ -9,6 +9,7 @@ import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import deepworksRouter from './server/engines/router';
 import agentsRouter from './server/engines/agentsRouter';
 import diagnosticsRouter from './server/engines/diagnosticsRouter';
+import platformRouter from './server/engines/platformRouter';
 import { maybeAutoStartDaemon } from './server/engines/installer';
 
 dotenv.config({ path: ['.env.local', '.env'] });
@@ -698,6 +699,7 @@ async function startServer() {
   app.use('/api/deepworks', deepworksRouter);
   app.use('/api/agents', agentsRouter);
   app.use('/api/diagnostics', diagnosticsRouter);
+  app.use('/api/platform', platformRouter);
 
   app.get('/api/providers/status', (req, res) => {
     const rawVars = typeof req.query.vars === 'string' ? req.query.vars : 'GEMINI_API_KEY';

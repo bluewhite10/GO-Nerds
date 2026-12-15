@@ -44,6 +44,28 @@ Eles cooperam em **pipeline sequencial autônomo**:
 
 ---
 
+## 🌐 Plataforma multi-usuário
+
+A aba **"Plataforma"** e a API `/api/platform` oferecem:
+
+- **IDs únicos** para usuários, dispositivos, tópicos e previews
+- **Banco persistente** em `.deepworks/db` com locks e escrita atômica (funciona entre processos)
+- **Auto-adaptação**: detecta tela, tema, movimento reduzido e recursos (WebGL, speech, service worker) e escolhe layout/colunas/preview ideais
+- **Biblioteca de conhecimento** com 10 categorias, busca e tópicos compartilhados
+- **Preview ampliado**: HTML + CSS, viewport ajustável, salvo com versionamento
+
+```bash
+GET  /api/platform/stats
+POST /api/platform/users              { "handle": "joao" }
+POST /api/platform/devices            { "userId": "...", "screenWidth": 390, ... }
+GET  /api/platform/devices/:id/adaptation
+GET  /api/platform/topics?search=...&category=bugfix
+POST /api/platform/topics             { "title": "...", "content": "...", "category": "bugfix" }
+POST /api/platform/previews           { "ownerId": "...", "html": "...", "css": "..." }
+```
+
+---
+
 ## Como usar a API
 
 Base URL: `/api/agents` (no mesmo servidor do DRAGÃO AZUL).
