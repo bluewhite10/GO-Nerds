@@ -61,13 +61,29 @@ router.post('/generate', async (req, res) => {
       res.status(400).json({ ok: false, error: 'EMPTY_PROMPT', message: 'Informe um prompt.' });
       return;
     }
-    const result = await generateWithProvider({
-      provider,
-      model: body.model || provider.models[0],
-      system: typeof body.system === 'string' ? body.system : 'Você é um engenheiro de software sênior. Responda em português do Brasil.',
-      prompt,
-      timeoutMs: body.timeoutMs,
-    });
+    let result;
+    try {
+      result = await generateWithProvider({
+        provider,
+        model: body.model || provider.models[0],
+        system: typeof body.system === 'string' ? body.system : 'Você é um engenheiro de software sênior. Responda em português do Brasil.',
+        prompt,
+        timeoutMs: body.timeoutMs,
+      });
+    } catch (firstError) {
+      // Gemini principal (ex.: 4-hydrogen) pode ser lento: tenta o modelo rápido
+      const fallback = provider.protocol === 'google-gemini'
+        ? provider.models.find((item) => /flash-lite/i.test(item))
+        : undefined;
+      if (!fallback) throw firstError;
+      result = await generateWithProvider({
+        provider,
+        model: fallback,
+        system: typeof body.system === 'string' ? body.system : 'Você é um engenheiro de software sênior. Responda em português do Brasil.',
+        prompt,
+        timeoutMs: 60_000,
+      });
+    }
     res.json({ ok: true, ...result });
   } catch (error) {
     res.status(500).json({

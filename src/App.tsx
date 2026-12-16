@@ -13,6 +13,7 @@ import { AgentsApiView } from './components/AgentsApiView';
 import { PlatformView } from './components/PlatformView';
 import { WhitecodeView } from './components/WhitecodeView';
 import { AiProvidersView } from './components/AiProvidersView';
+import { SecretsView } from './components/SecretsView';
 import { AgentsCatalogView } from './components/AgentsCatalogView';
 import { RadarView } from './components/RadarView';
 import { DeployHubView } from './components/DeployHubView';
@@ -478,18 +479,11 @@ function DragaoAzulShell() {
       .catch(() => {});
   }, [authReady, user]);
 
-  // Workspace Files
+  // Workspace Files — começa vazio: o Campo compõe o projeto
   const [files, setFiles] = useState<WorkspaceFile[]>(() =>
-    loadLocalWorkspaceFiles(STARTER_WORKSPACE_FILES),
+    loadLocalWorkspaceFiles([]),
   );
-  const [activeFileId, setActiveFileId] = useState<string>(() => {
-    const savedId = loadPersistedString(PERSISTENCE_KEYS.ACTIVE_FILE_ID_KEY);
-    const localFiles = loadLocalWorkspaceFiles(STARTER_WORKSPACE_FILES);
-    if (savedId && localFiles.some((f) => f.id === savedId)) {
-      return savedId;
-    }
-    return localFiles[0]?.id ?? '';
-  });
+  const [activeFileId, setActiveFileId] = useState<string>('');
 
   useEffect(() => {
     saveLocalWorkspaceFiles(files);
@@ -1941,6 +1935,8 @@ function DragaoAzulShell() {
           {activeView === 'whitecode' && <WhitecodeView />}
 
           {activeView === 'ai' && <AiProvidersView />}
+
+          {activeView === 'secrets' && <SecretsView />}
 
           {activeView === 'agents' && (
             <AgentsCatalogView

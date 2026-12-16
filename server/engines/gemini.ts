@@ -3,6 +3,7 @@ import type { DeepWorksSelfPlan, DeepWorksTokenUsage } from '../../src/types/dee
 import { getGeminiApiKey } from './env';
 import { buildDeepEngineeringPrompt } from './deepEngineering';
 import { getLearningContext } from './learningEngine';
+import { buildBooksKnowledge } from './programmingBooks';
 import {
   estimateTokens,
   type GeneratedDraft,
@@ -159,6 +160,8 @@ MODO SUPERVISIONADO:
 Gere uma entrega pequena, completa e compilável. Responda apenas no JSON do schema.
 
 ${buildDeepEngineeringPrompt()}
+
+${buildBooksKnowledge(6000)}
 
 ${learning}
 

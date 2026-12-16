@@ -12,6 +12,8 @@ import diagnosticsRouter from './server/engines/diagnosticsRouter';
 import platformRouter from './server/engines/platformRouter';
 import coderRouter from './server/engines/coderRouter';
 import aiProvidersRouter from './server/engines/aiProvidersRouter';
+import systemsRouter from './server/engines/systemsRouter';
+import secretsRouter from './server/engines/secretsRouter';
 import { maybeAutoStartDaemon } from './server/engines/installer';
 
 dotenv.config({ path: ['.env.local', '.env'] });
@@ -704,6 +706,8 @@ async function startServer() {
   app.use('/api/platform', platformRouter);
   app.use('/api/coder', coderRouter);
   app.use('/api/ai', aiProvidersRouter);
+  app.use('/api/systems', systemsRouter);
+  app.use('/api/secrets', secretsRouter);
 
   app.get('/api/providers/status', (req, res) => {
     const rawVars = typeof req.query.vars === 'string' ? req.query.vars : 'GEMINI_API_KEY';
