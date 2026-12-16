@@ -134,6 +134,8 @@ export type KodaView =
   | 'engines'
   | 'agents-api'
   | 'platform'
+  | 'whitecode'
+  | 'ai'
   | 'agents'
   | 'radar'
   | 'deploy'

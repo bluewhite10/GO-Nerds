@@ -1,8 +1,12 @@
-# 🤖 Os 4 Agentes Profundos — DRAGÃO AZUL - BLUE
+# 🤖 DRAGON CODER - BLUE — Os 4 Agentes + OUTONO
 
-> Quatro engenheiros de software autônomos que resolvem problemas de ponta a ponta: pesquisam, decidem, programam, auditam e entregam código limpo com commit.
+> **DRAGON CODER - BLUE** é um campo de programação: o Campo compõe qualquer projeto, o Workspace serve para ajustar e ver o código. Quatro engenheiros autônomos e um líder (OUTONO) resolvem problemas de ponta a ponta.
 
-> 🤖 **OUTONO é o Líder e Comandante das Operações.** Ele ativa motores, delega missões aos 4 agentes e supervisiona tudo. Os agentes têm **auto-aprendizado**: aprendem com scripts dos usuários e dificuldades dos projetos.
+> 🍂 **OUTONO é o Líder e Comandante das Operações** (a "Mãozinha" que mexe em tudo, inclusive sites externos, pedindo permissão de forma legal). Os agentes têm **auto-aprendizado** e **habilidades de conversação**: interpretam o que você quis dizer.
+
+> 🌐 **Whitecode**: um script que junta HTML, CSS, JavaScript, TypeScript, Python, SQL e mais em blocos — pronto para o mercado internacional.
+
+> 🔑 **Múltiplas IAs**: OpenAI, Anthropic, DeepSeek, Mistral, OpenRouter e Ollama podem atuar dentro do sistema via tokens.
 
 ---
 

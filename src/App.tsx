@@ -4,12 +4,15 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { BluewhitePortal3D } from './components/BluewhitePortal3D';
 import { KodaTopBar } from './components/KodaTopBar';
+import { UnifiedMenu } from './components/UnifiedMenu';
 import { KodaWorkspace } from './components/KodaWorkspace';
 import { CeuGameView } from './components/CeuGameView';
 import { EnginesView } from './components/EnginesView';
 import { ProgrammingFieldView } from './components/ProgrammingFieldView';
 import { AgentsApiView } from './components/AgentsApiView';
 import { PlatformView } from './components/PlatformView';
+import { WhitecodeView } from './components/WhitecodeView';
+import { AiProvidersView } from './components/AiProvidersView';
 import { AgentsCatalogView } from './components/AgentsCatalogView';
 import { RadarView } from './components/RadarView';
 import { DeployHubView } from './components/DeployHubView';
@@ -231,6 +234,18 @@ function DragaoAzulShell() {
       });
     }
   }, [darkMode, lastDarkThemeId, visualSettings, handleUpdateVisualSettings]);
+
+  // Menu único: abre o Campo de Programação
+  useEffect(() => {
+    const openField = () => {
+      savePortalEnteredPreference(true);
+      setShowPortal3D(false);
+      setShowProgrammingField(true);
+      setActiveView('workspace');
+    };
+    window.addEventListener('dragao:open-field', openField);
+    return () => window.removeEventListener('dragao:open-field', openField);
+  }, []);
 
   // Apply live CSS variables and font families to documentElement
   useEffect(() => {
@@ -1820,10 +1835,11 @@ function DragaoAzulShell() {
         />
       ) : (
         <>
-          <KodaTopBar
+          <UnifiedMenu
             activeView={activeView}
             onNavigate={setActiveView}
             onNewSession={handleNewSession}
+            onOpenFolder={handleTriggerOpenFolder}
           />
 
           {!isOnline && (
@@ -1921,6 +1937,10 @@ function DragaoAzulShell() {
           {activeView === 'agents-api' && <AgentsApiView />}
 
           {activeView === 'platform' && <PlatformView />}
+
+          {activeView === 'whitecode' && <WhitecodeView />}
+
+          {activeView === 'ai' && <AiProvidersView />}
 
           {activeView === 'agents' && (
             <AgentsCatalogView

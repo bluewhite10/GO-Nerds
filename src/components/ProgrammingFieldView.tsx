@@ -90,6 +90,30 @@ export function ProgrammingFieldView({
   const [mode, setMode] = useState<'agent' | 'outono'>('outono');
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [interpretation, setInterpretation] = useState<string | null>(null);
+
+  const interpret = useCallback(async (text: string) => {
+    try {
+      const response = await fetch('/api/coder/intent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text, clarify: true }),
+      });
+      const data = await response.json();
+      if (data.ok) {
+        const a = data.analysis;
+        setInterpretation(
+          a.needsClarification
+            ? `🤔 ${a.clarification ?? 'Pode detalhar?'}`
+            : `🎯 Entendi: ${a.intent} · agente ${a.agent}${a.targetLanguage !== 'auto' ? ` · ${a.targetLanguage}` : ''}`,
+        );
+        return data.clarifiedPrompt as string;
+      }
+    } catch {
+      // segue com o texto original se a API estiver offline
+    }
+    return text;
+  }, []);
 
   const suggestions = useMemo(
     () => [
@@ -102,7 +126,7 @@ export function ProgrammingFieldView({
   );
 
   const submit = useCallback(
-    (value: string) => {
+    async (value: string) => {
       const text = value.trim();
       if (text.length < 4) {
         setNotice('Escreva uma ideia com pelo menos 4 caracteres.');
@@ -110,12 +134,13 @@ export function ProgrammingFieldView({
       }
       setSending(true);
       setNotice(null);
-      if (mode === 'outono') onCommandOutono(text);
-      else onAskAgent(text);
+      const clarified = await interpret(text);
+      if (mode === 'outono') onCommandOutono(clarified);
+      else onAskAgent(clarified);
       setInput('');
       setTimeout(() => setSending(false), 900);
     },
-    [mode, onAskAgent, onCommandOutono],
+    [mode, onAskAgent, onCommandOutono, interpret],
   );
 
   const handleFiles = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -274,6 +299,11 @@ export function ProgrammingFieldView({
             {notice && (
               <p className="mt-2 flex items-center gap-1.5 text-[11px] text-emerald-600 dark:text-emerald-300">
                 <CheckCircle2 className="h-3 w-3" /> {notice}
+              </p>
+            )}
+            {interpretation && (
+              <p className="mt-1 flex items-center gap-1.5 text-[11px] text-blue-600 dark:text-blue-300">
+                <BrainCircuit className="h-3 w-3" /> {interpretation}
               </p>
             )}
             <div className="mt-3 flex flex-wrap gap-1.5">
