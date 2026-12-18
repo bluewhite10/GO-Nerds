@@ -15,7 +15,8 @@ import type {
   AgentMissionStep,
   MissionStatus,
 } from '../../src/types/agents';
-import { AGENT_IDS, AGENT_CORES, OUTONO_CORE, PUBLIC_AGENTS, getAgentCore, getAgentAutonomyPrompt, performAgentResearch, scanFolderForAgent, verifyAgentCanUseWhitecode, checkAllAgentsAutonomy } from './agentAutonomy';
+import { AGENT_IDS, AGENT_CORES, OUTONO_CORE, getAgentCore, getAgentAutonomyPrompt, performAgentResearch, scanFolderForAgent, verifyAgentCanUseWhitecode, checkAllAgentsAutonomy } from './agentAutonomy';
+import { PUBLIC_AGENTS } from './agentCatalog';
 import { runResearch, advancedResearch } from './researchEngine';
 import { appendLog, createTask, getRun, listTasks, saveConfig, listRuns } from './store';
 import { runTaskById } from './orchestrator';
