@@ -14,6 +14,7 @@ import { PlatformView } from './components/PlatformView';
 import { WhitecodeView } from './components/WhitecodeView';
 import { AiProvidersView } from './components/AiProvidersView';
 import { SecretsView } from './components/SecretsView';
+import { CloudflareView } from './components/CloudflareView';
 import { AgentsCatalogView } from './components/AgentsCatalogView';
 import { RadarView } from './components/RadarView';
 import { DeployHubView } from './components/DeployHubView';
@@ -1937,6 +1938,8 @@ function DragaoAzulShell() {
           {activeView === 'ai' && <AiProvidersView />}
 
           {activeView === 'secrets' && <SecretsView />}
+
+          {activeView === 'cloudflare' && <CloudflareView />}
 
           {activeView === 'agents' && (
             <AgentsCatalogView

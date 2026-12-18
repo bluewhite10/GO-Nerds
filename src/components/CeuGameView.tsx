@@ -28,6 +28,24 @@ const THRONE_VOICE_TEXT =
   'E Deus limpará de teus olhos toda a lágrima; e não haverá mais morte, nem pranto, nem clamor, nem dor. ' +
   'Entra no gozo do teu Senhor.';
 
+/** A voz do Trono quando o jogador erra 3 vezes na mesma porta. */
+const THRONE_WARNING_TEXT =
+  'Filho, escuta a voz do Trono. Ainda não estás pronto para esta porta. ' +
+  'Volta ao princípio, lê a minha palavra e aprende: a pergunta que não soubeste está escrita nas Escrituras. ' +
+  'Eu sou o Alfa e o Ómega. Quem persevera até o fim será salvo. Tenta outra vez.';
+
+/** Embaralha perguntas de forma determinística por estágio (sem repetir). */
+function shuffleQuestions<T>(items: T[], seed: number): T[] {
+  const result = [...items];
+  let state = seed || 1;
+  for (let i = result.length - 1; i > 0; i -= 1) {
+    state = (state * 1664525 + 1013904223) % 4294967296;
+    const j = state % (i + 1);
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
 interface CeuProgress {
   unlockedStage: number;
   completedStages: string[];
@@ -75,10 +93,16 @@ export function CeuGameView() {
   const [selected, setSelected] = useState<number | null>(null);
   const [soundOn, setSoundOn] = useState(true);
   const [doorStageIdx, setDoorStageIdx] = useState(0);
+  const [questionOrder, setQuestionOrder] = useState<number[]>(() =>
+    shuffleQuestions(
+      CEU_STAGES[0].questions.map((_, index) => index),
+      Date.now(),
+    ),
+  );
   const audioCtxRef = useRef<AudioContext | null>(null);
 
   const stage = CEU_STAGES[stageIdx];
-  const question = stage?.questions[phaseIdx];
+  const question = stage?.questions[questionOrder[phaseIdx] ?? phaseIdx];
   const isLastStage = stageIdx === CEU_STAGES.length - 1;
 
   useEffect(() => {
@@ -153,6 +177,13 @@ export function CeuGameView() {
       setPhaseIdx(0);
       setLives(LIVES_PER_STAGE);
       setSelected(null);
+      // Novo embaralhamento a cada porta: as perguntas não se repetem na mesma ordem
+      setQuestionOrder(
+        shuffleQuestions(
+          CEU_STAGES[idx].questions.map((_, index) => index),
+          Date.now() + idx * 7919,
+        ),
+      );
       setScreen('playing');
       const target = CEU_STAGES[idx];
       if (target) speak(target.voiceLine);
@@ -185,7 +216,15 @@ export function CeuGameView() {
         setPhaseIdx(0);
         setLives(LIVES_PER_STAGE);
         setSelected(null);
-        speak('Não desanimes, filho. Volta ao princípio desta porta e tenta de novo.');
+        setQuestionOrder(
+          shuffleQuestions(
+            stage.questions.map((_, index) => index),
+            Date.now(),
+          ),
+        );
+        // Voz do Trono: DEUS fala quando o jogador erra 3 vezes
+        playTone([110, 82, 65], 'sine');
+        speak(THRONE_WARNING_TEXT);
         return;
       }
       if (phaseIdx >= stage.questions.length - 1) {
@@ -195,7 +234,7 @@ export function CeuGameView() {
       setPhaseIdx((p) => p + 1);
       setSelected(null);
     },
-    [stage, phaseIdx, completeStage, speak],
+    [stage, phaseIdx, completeStage, speak, playTone],
   );
 
   const handleAnswer = (optionIdx: number) => {
@@ -479,9 +518,14 @@ export function CeuGameView() {
                     {selected === question.correctIndex
                       ? 'Resposta certa! A porta range... continua aberta.'
                       : `Não foi desta vez. A certa é a ${['A', 'B', 'C', 'D'][question.correctIndex]}.`}
-                    <span className="text-xs font-normal text-indigo-200">({question.reference})</span>
+                    <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-medium text-amber-200">
+                      📖 Palavra de Deus · {question.reference}
+                    </span>
                   </p>
                   <p className="mt-1.5 text-sm text-indigo-100">{question.explanation}</p>
+                  <p className="mt-1 text-[11px] italic text-indigo-300">
+                    Assim, sem perceber, você vai conhecendo as Escrituras.
+                  </p>
                   <button
                     type="button"
                     onClick={handleContinue}

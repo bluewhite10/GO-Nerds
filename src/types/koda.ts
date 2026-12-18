@@ -137,6 +137,7 @@ export type KodaView =
   | 'whitecode'
   | 'ai'
   | 'secrets'
+  | 'cloudflare'
   | 'agents'
   | 'radar'
   | 'deploy'

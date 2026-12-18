@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Bot,
   ChevronDown,
+  Cloud,
   Code2,
   Crown,
   Database,
@@ -47,6 +48,7 @@ const ENTRIES: MenuEntry[] = [
   { id: 'platform', label: 'Plataforma', detail: 'Usuários, banco e adaptação', icon: Database, group: 'plataforma' },
   { id: 'ai', label: 'IAs & Tokens', detail: 'OpenAI, Anthropic, DeepSeek…', icon: KeyRound, group: 'plataforma' },
   { id: 'secrets', label: 'Cofre de Segredos', detail: 'APIs e IDs em lugar seguro', icon: Lock, group: 'plataforma' },
+  { id: 'cloudflare', label: 'Cloudflare', detail: 'Domínios, DNS e deploy', icon: Cloud, group: 'plataforma' },
   { id: 'whitecode', label: 'Whitecode', detail: 'Script multi-linguagem', icon: Code2, group: 'plataforma' },
   { id: 'deploy', label: 'Servidores & Deploy', detail: 'Publicar projetos', icon: Rocket, group: 'plataforma' },
   { id: 'radar', label: 'Radar', detail: 'Redes e provedores', icon: Radar, group: 'plataforma' },
