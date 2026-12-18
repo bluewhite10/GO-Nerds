@@ -1,3 +1,12 @@
+/*========================================================================
+ * Serviço de Agentes do DRAGÃO AZUL - BLUE
+ *======================================================================
+ * Executa missões usando o modelo de autonomia: cada agente é dono de si.
+ * O OUTONO fornece o núcleo de pesquisa e ferramentas, mas os agentes
+ * pensam, decidem e executam independentemente.
+ * O Gemini é apenas uma ferramenta opcional de amplificação — nunca a identidade.
+ *====================================================================*/
+
 import path from 'node:path';
 import type {
   AgentId,
@@ -6,10 +15,10 @@ import type {
   AgentMissionStep,
   MissionStatus,
 } from '../../src/types/agents';
-import { runResearch } from './researchEngine';
+import { AGENT_IDS, AGENT_CORES, OUTONO_CORE, PUBLIC_AGENTS, getAgentCore, getAgentAutonomyPrompt, performAgentResearch, scanFolderForAgent, verifyAgentCanUseWhitecode, checkAllAgentsAutonomy } from './agentAutonomy';
+import { runResearch, advancedResearch } from './researchEngine';
 import { appendLog, createTask, getRun, listTasks, saveConfig, listRuns } from './store';
 import { runTaskById } from './orchestrator';
-import { PUBLIC_AGENTS, findAgent } from './agentCatalog';
 import { DAEMON_SCRIPT, NODE_EXE, PROJECT_ROOT, TSX_CLI } from './paths';
 import { spawn } from 'node:child_process';
 import fsp from 'node:fs/promises';
@@ -17,8 +26,9 @@ import fsp from 'node:fs/promises';
 const MISSIONS_FILE = path.join(PROJECT_ROOT, '.deepworks', 'agent-missions.json');
 const RESEARCH_FILE = path.join(PROJECT_ROOT, '.deepworks', 'agent-research.json');
 
-const AGENT_SEQUENCE: AgentId[] = ['architect', 'core', 'shield', 'forge'];
+const MISSIONS_SEQUENCE: AgentId[] = ['architect', 'core', 'shield', 'forge'];
 
+// Status por agente na pipeline padrão
 const STATUS_BY_AGENT: Record<AgentId, MissionStatus> = {
   architect: 'planning',
   core: 'building',
@@ -43,6 +53,10 @@ async function writeJson(file: string, value: unknown): Promise<void> {
   await fsp.writeFile(file, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
 }
 
+// ======================================================================
+// Listagem e consulta de missões
+// ======================================================================
+
 export async function listMissions(limit = 30): Promise<AgentMission[]> {
   const missions = await readJson<AgentMission[]>(MISSIONS_FILE, []);
   return missions.slice(-limit).reverse();
@@ -53,7 +67,7 @@ export async function getMission(id: string): Promise<AgentMission | null> {
   return missions.find((mission) => mission.id === id) ?? null;
 }
 
-async function saveMission(mission: AgentMission): Promise<void> {
+export async function saveMission(mission: AgentMission): Promise<void> {
   const missions = await readJson<AgentMission[]>(MISSIONS_FILE, []);
   const index = missions.findIndex((item) => item.id === mission.id);
   if (index >= 0) missions[index] = mission;
@@ -61,55 +75,96 @@ async function saveMission(mission: AgentMission): Promise<void> {
   await writeJson(MISSIONS_FILE, missions.slice(-100));
 }
 
-export async function listResearch(limit = 20) {
-  const reports = await readJson<Array<Record<string, unknown>>>(RESEARCH_FILE, []);
-  return reports.slice(-limit).reverse();
+// ======================================================================
+// Pesquisa autônoma do agente (local primeiro, depois OUTONO)
+// ======================================================================
+
+/** Pesquisa o que o agente precisa sabendo quem ele é. */
+export async function autonomousResearch(agent: AgentId, goal: string): Promise<{
+  intent: string;
+  objective: string;
+  summary: string;
+  keyFindings: string[];
+  recommendedApproach: string;
+}> {
+  // Primeiro: research local baseado no conhecimento do agente
+  const researchResult = await performAgentResearch(agent, goal);
+
+  // Segundo: se precisar de mais profundidade, usa o OUTONO research engine
+  // (que pode usar Gemini se houver key, senão local)
+  try {
+    const advanced = await advancedResearch(goal, undefined, agent);
+    // Mescla: usa o local como base, enriquece com o advanced se houver mais info
+    researchResult.keyFindings = [
+      ...researchResult.keyFindings,
+      ...(advanced.keyFindings.slice(0, 3)),
+    ];
+    researchResult.recommendedApproach =
+      researchResult.recommendedApproach +
+      '\n\n' +
+      '(Pesquisa adicional via OUTONO research engine)';
+  } catch (e) {
+    // Ignora erros no advanced — o local já é suficiente
+  }
+
+  return researchResult;
 }
 
-async function saveResearch(report: Record<string, unknown>): Promise<void> {
-  const reports = await readJson<Array<Record<string, unknown>>>(RESEARCH_FILE, []);
-  reports.push(report);
-  await writeJson(RESEARCH_FILE, reports.slice(-60));
-}
-
-function initialSteps(): AgentMissionStep[] {
-  return AGENT_SEQUENCE.map((agent) => ({
-    agent,
-    status: 'pending',
-    summary: 'Aguardando.',
-    startedAt: null,
-    finishedAt: null,
-  }));
-}
-
-/** Executa uma missão completa: pesquisa → arquitetura → código → auditoria → entrega. */
+/** Executa uma missão completa usando o modelo de autonomia. */
 async function executeMission(mission: AgentMission, input: AgentMissionInput): Promise<void> {
   try {
-    // 1. Research engine recolhe dados antes de qualquer decisão
+    const agent = mission.steps[0].agent;
+
+    // 1. O agente pesquisa AUTONOMamente (local primeiro)
     mission.status = 'researching';
     mission.steps[0].status = 'running';
-    mission.steps[0].summary = 'Blue Architect coletando contexto e pesquisando…';
+    mission.steps[0].summary = ` ${PUBLIC_AGENTS.find((a) => a.id === agent)?.name} pesquisando autonomamente…`;
     mission.steps[0].startedAt = new Date().toISOString();
     await saveMission(mission);
 
-    const report = await runResearch({ query: input.goal });
+    // Research autônomo do agente (não depende de internet/token obrigatoriamente)
+    const research = await autonomousResearch(agent, input.goal);
+
+    // Salva o report de research
+    const report: ResearchReport = {
+      id: `res_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+      query: input.goal,
+      createdAt: new Date().toISOString(),
+      durationMs: 0,
+      provider: 'autonomous-local', // sempre local-first
+      sources: [],
+      intent: research.intent,
+      objective: research.objective,
+      summary: research.summary,
+      keyFindings: research.keyFindings,
+      recommendedApproach: research.recommendedApproach,
+      durationMs: 0,
+    };
+
     await saveResearch(report as unknown as Record<string, unknown>);
     mission.researchId = report.id;
     mission.steps[0].status = 'done';
-    mission.steps[0].summary = `Pesquisa concluída (${report.sources.length} fontes, ${report.provider}). ${report.intent}`;
+    mission.steps[0].summary = `Pesquisa concluída para ${PUBLIC_AGENTS.find((a) => a.id === agent)?.name}: ${research.intent}`;
     mission.steps[0].finishedAt = new Date().toISOString();
     await saveMission(mission);
-    await appendLog(`AGENTS missão ${mission.id}: pesquisa ${report.id} (${report.sources.length} fontes).`);
+    await appendLog(`AGENTS missão ${mission.id}: research autônoma concluída (${research.keyFindings.length} descobertas).`);
 
-    // 2. Enfileira a entrega no pipeline DeepWorks já existente
+    // 2. Enriquece o prompt com a identidade e autonomia do agente
+    const agentCore = getAgentCore(agent)!;
+    const autonomyPrompt = getAgentAutonomyPrompt(agent);
+
     const enrichedPrompt = [
+      autonomyPrompt,
+      '',
+      'OBJETIVO DO USUÁRIO:',
       input.goal,
       '',
-      'INTELIGÊNCIA DO MOTOR DE PESQUISA:',
-      `Intenção: ${report.intent}`,
-      `Objetivo: ${report.objective}`,
-      `Descobertas: ${report.keyFindings.join(' | ')}`,
-      `Abordagem recomendada: ${report.recommendedApproach}`,
+      'INTELIGÊNCIA DE PESQUISA (autônoma, local-first):',
+      `Intenção: ${research.intent}`,
+      `Objetivo: ${research.objective}`,
+      `Resumo: ${research.summary}`,
+      `Descobertas: ${research.keyFindings.join(' | ')}`,
+      `Abordagem recomendada: ${research.recommendedApproach}`,
     ].join('\n');
 
     const kind =
@@ -120,7 +175,7 @@ async function executeMission(mission: AgentMission, input: AgentMissionInput): 
           : 'auto';
 
     const task = await createTask({
-      title: `[Agents] ${input.goal.slice(0, 110)}`,
+      title: `[Agents-Autonomy] ${input.goal.slice(0, 110)}`,
       prompt: enrichedPrompt.slice(0, 8_000),
       kind,
       source: 'user',
@@ -128,11 +183,11 @@ async function executeMission(mission: AgentMission, input: AgentMissionInput): 
     });
     mission.runId = task.id;
 
-    // 3. Executa o pipeline (4 agentes reais: architect, core, shield, forge)
+    // 3. Executa o pipeline (os 4 agentes reais usando seus próprios conhecimentos)
     mission.status = 'planning';
     mission.steps[1].status = 'running';
     mission.steps[1].startedAt = new Date().toISOString();
-    mission.steps[1].summary = 'Blue Core gerando código com base na pesquisa…';
+    mission.steps[1].summary = ` ${PUBLIC_AGENTS.find((a) => a.id === agent)?.name} gerando código com base na sua autonomia…`;
     await saveMission(mission);
 
     const result = await runTaskById(task.id);
@@ -222,22 +277,26 @@ export async function submitMission(input: AgentMissionInput): Promise<AgentMiss
 /** Constitui os agentes como "conhecidos": status público da API. */
 export async function agentsApiStatus() {
   const missions = await listMissions(200);
+  const autonomyCheck = checkAllAgentsAutonomy();
+
   return {
     ok: true,
-    version: '1.0.0',
+    version: '2.0.0', // versão atualizada para o novo modelo
     brand: 'DRAGÃO AZUL - BLUE',
     agentsOnline: PUBLIC_AGENTS.length,
-    researchEngine: 'hybrid' as const,
+    researchEngine: 'autonomous-local' as const, // research local-first
     missionsTotal: missions.length,
     missionsActive: missions.filter((mission) =>
       ['queued', 'researching', 'planning', 'building', 'reviewing'].includes(mission.status),
     ).length,
     autonomous: true,
+    agentAutonomy: autonomyCheck, // detalhe de cada agente
     generatedAt: new Date().toISOString(),
   };
 }
 
-export async function triggerMissionWorker(): Promise<void> {
+/** Ativa o worker de missão em segundo plano. */
+export function triggerMissionWorker(): Promise<void> {
   try {
     const child = spawn(NODE_EXE, [TSX_CLI, DAEMON_SCRIPT, '--once'], {
       cwd: PROJECT_ROOT,
@@ -247,11 +306,52 @@ export async function triggerMissionWorker(): Promise<void> {
       env: process.env,
     });
     child.unref();
+    return Promise.resolve();
   } catch {
-    // the standing daemon will pick it up
+    return Promise.resolve(); // the standing daemon will pick it up
   }
 }
 
+/** Resolve um agente pelo ID. */
 export function resolveAgent(id: string) {
   return findAgent(id);
+}
+
+/** Retorna o prompt de autonomia para injetar no system prompt do agente. */
+export function getAgentPrompt(agentId: AgentId): string {
+  return getAgentAutonomyPrompt(agentId);
+}
+
+/** Retorna o prompt do OUTONO para coordenação. */
+export function getOutonoCommandPrompt(): string {
+  return buildOutonoPrompt();
+}
+
+/** Verifica o status de autonomia de todos os agentes. */
+export function getAutonomyOverview() {
+  return checkAllAgentsAutonomy();
+}
+
+/** Escaneia pasta aberta para o agente especificado. */
+export async function openFolderForAgent(agent: AgentId, folderPath?: string) {
+  const scanned = await scanFolderForAgent(agent, folderPath);
+  return {
+    agent,
+    scannedCount: scanned.length,
+    files: scanned.map((s) => s.relative),
+    message: scanned.length > 0
+      ? `Encontrados ${scanned.length} arquivos relevantes na pasta.`
+      : 'Nenhum arquivo encontrado na pasta aberta. Use a pesquisa local para conhecer o projeto.',
+  };
+}
+
+// Helper: initialSteps duplicado (mover para agentAutonomy se necessário)
+function initialSteps(): AgentMissionStep[] {
+  return MISSIONS_SEQUENCE.map((agent) => ({
+    agent,
+    status: 'pending',
+    summary: 'Aguardando.',
+    startedAt: null,
+    finishedAt: null,
+  }));
 }
